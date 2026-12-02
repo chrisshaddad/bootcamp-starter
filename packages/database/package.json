@@ -7,7 +7,7 @@
   "scripts": {
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "postdb:migrate": "prisma generate",
+    "postdb:migrate": "prisma generate && tsc",
     "db:deploy": "prisma migrate deploy",
     "db:reset": "prisma migrate reset",
     "postdb:reset": "npm run db:seed",

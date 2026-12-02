@@ -15,7 +15,7 @@
     "services:init": "docker compose up -d --wait",
     "services:stop": "docker compose down",
     "db:migrate": "npm run db:migrate --workspace=@repo/db --",
-    "db:generate": "npm run db:generate --workspace=@repo/db",
+    "db:generate": "turbo run db:build",
     "db:deploy": "npm run db:deploy --workspace=@repo/db",
     "db:seed": "npm run db:seed --workspace=@repo/db",
     "db:reset": "npm run db:reset --workspace=@repo/db --"
