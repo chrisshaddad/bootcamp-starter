@@ -41,7 +41,7 @@ describe('App (e2e)', () => {
       .expect(401);
 
     expect(response.headers['set-cookie']?.[0]).toMatch(
-      /^bootcamp_starter_session=;/,
+      /^bootcamp_starter_session=;.*Expires=Thu, 01 Jan 1970/,
     );
   });
 

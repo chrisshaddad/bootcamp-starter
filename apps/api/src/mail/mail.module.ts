@@ -13,7 +13,7 @@ import { MAIL_QUEUE } from './mail.constants';
         backoff: { type: 'exponential', delay: 1000 },
         // Payloads contain sign-in links, so don't keep them around in Redis
         removeOnComplete: true,
-        removeOnFail: 100,
+        removeOnFail: true,
       },
     }),
   ],
