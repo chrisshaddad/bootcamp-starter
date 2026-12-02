@@ -37,29 +37,9 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3001
 
-  e2e:
+  # Follows the README quick start, so a broken first-run experience fails CI
+  quick-start:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: bootcamp_starter
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 2s
-          --health-retries 30
-      redis:
-        image: redis:8
-        ports:
-          - 6380:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s
-          --health-retries 30
     steps:
       - uses: actions/checkout@v5
 
@@ -68,18 +48,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Copy environment files
-        run: |
-          cp apps/api/.env.example apps/api/.env
-          cp packages/database/.env.example packages/database/.env
+      - name: npm run setup
+        run: npm run setup
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Apply migrations + seed
+      - name: npm run dev
         run: |
-          npx turbo run db:deploy
-          npx turbo run db:seed
+          npm run dev -- --ui=stream > dev.log 2>&1 &
+          for url in http://localhost:3001 http://localhost:3000/login; do
+            curl --silent --fail --output /dev/null --retry 60 --retry-delay 2 --retry-all-errors "$url" || { cat dev.log; exit 1; }
+            echo "$url is up"
+          done
 
       - name: API e2e tests
-        run: npx turbo run test:e2e
+        run: npm run test:e2e

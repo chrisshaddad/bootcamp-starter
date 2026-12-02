@@ -3,13 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { LucideIcon } from 'lucide-react';
-import {
-  LayoutDashboard,
-  Users,
-  Settings,
-  LogOut,
-  Building2,
-} from 'lucide-react';
+import { LayoutDashboard, Settings, LogOut, Building2 } from 'lucide-react';
 import { useAuth, useUser } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import {
@@ -48,12 +42,6 @@ const superAdminNavItems: NavItem[] = [
     title: 'Organizations',
     url: '/organizations',
     icon: Building2,
-  },
-  {
-    title: 'Users',
-    url: '/users',
-    icon: Users,
-    disabled: true, // Placeholder for future implementation
   },
 ];
 

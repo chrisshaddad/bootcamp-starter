@@ -17,15 +17,8 @@ A generic full-stack bootcamp starter on Turborepo. Multi-tenant auth (orgs + ro
 ## Dev workflow
 
 ```bash
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
-cp packages/database/.env.example packages/database/.env
-
-npm run services:init                          # docker compose up, waits for healthy
-npm install
-npx turbo run db:deploy                        # apply existing migrations
-npx turbo run db:seed                          # optional, safe to re-run
-npm run dev                                    # web :3000, api :3001, mailpit :8025
+npm run setup        # first run: .env files, install, docker services, migrate, seed (safe to re-run)
+npm run dev          # web :3000, api :3001, mailpit :8025
 ```
 
 ## Conventions (read before editing)
@@ -75,7 +68,7 @@ Three roles: `SUPER_ADMIN` (platform), `ORG_ADMIN` (one org), `MEMBER` (regular 
 - UUID primary keys (`@id @default(uuid())`), `createdAt`/`updatedAt` on every mutable model.
 - Index every FK with `@@index([fkField])`, unless the field is already `@unique`.
 - Cascade for owned children, `SetNull` for soft refs.
-- Never hand-edit migration SQL. Edit the schema, then run `npx turbo run db:migrate -- --name <change>` followed by `npx turbo run db:generate` (Prisma 7 no longer generates on migrate).
+- Never hand-edit migration SQL. Edit the schema, then run `npm run db:migrate -- --name <change>` (also regenerates the client).
 - Migrations and `prisma generate` are interactive — when scripting, always pass `--name <name>` explicitly to avoid hangs.
 
 ### Contracts (`packages/contracts`)
@@ -94,10 +87,12 @@ Three roles: `SUPER_ADMIN` (platform), `ORG_ADMIN` (one org), `MEMBER` (regular 
 There are **no local git hooks**. CI runs on every PR (`.github/workflows/ci.yml`):
 
 ```bash
-npx turbo run lint check-types test
+npm run lint
+npm run check-types
+npm test
 npm run format:check
-npx turbo run build
-npx turbo run test:e2e    # needs npm run services:init
+npm run build
+npm run test:e2e     # needs npm run services:init
 ```
 
 Run those commands locally before pushing if you want a pre-flight check.

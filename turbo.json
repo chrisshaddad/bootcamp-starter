@@ -50,7 +50,6 @@
       "persistent": true
     },
     "db:seed": {
-      "dependsOn": ["db:generate"],
       "cache": false
     },
     "db:build": {

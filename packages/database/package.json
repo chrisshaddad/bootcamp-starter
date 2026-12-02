@@ -7,14 +7,16 @@
   "scripts": {
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "postdb:migrate": "prisma generate",
     "db:deploy": "prisma migrate deploy",
     "db:reset": "prisma migrate reset",
+    "postdb:reset": "npm run db:seed",
+    "predb:seed": "prisma generate",
     "db:seed": "prisma db seed",
     "db:build": "tsc",
     "check-types": "tsc --noEmit"
   },
   "devDependencies": {
-    "@faker-js/faker": "^10.6.0",
     "@repo/typescript-config": "*",
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",

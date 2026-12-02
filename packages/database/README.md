@@ -11,12 +11,14 @@ import type { User, Organization } from '@repo/db';
 
 ## Commands
 
+Run these from the repo root:
+
 ```bash
-npx turbo run db:migrate -- --name <change>  # Create + apply a new migration
-npx turbo run db:generate                    # Regenerate Prisma client (run after db:migrate)
-npx turbo run db:deploy                      # Apply pending migrations only
-npx turbo run db:seed                        # Run seeders (safe to re-run)
-npx turbo run db:reset                       # Drop, recreate, re-migrate (destructive, does not seed)
+npm run db:migrate -- --name <change>  # Create + apply a new migration, regenerate the client
+npm run db:deploy                      # Apply pending migrations only
+npm run db:seed                        # Run seeders (safe to re-run)
+npm run db:reset                       # Drop, recreate, re-migrate, re-seed (destructive)
+npm run db:generate                    # Regenerate Prisma client
 ```
 
 ## Schema

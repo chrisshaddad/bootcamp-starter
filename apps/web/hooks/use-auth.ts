@@ -50,8 +50,7 @@ export function useUser(options: UseUserOptions = {}): UseUserReturn {
       error?.status === 401 &&
       !isAuthRoute(pathname)
     ) {
-      const loginUrl = `/login?redirect=${encodeURIComponent(pathname)}`;
-      router.replace(loginUrl);
+      router.replace('/login');
     }
   }, [error, redirectOnUnauthenticated, router, pathname]);
 

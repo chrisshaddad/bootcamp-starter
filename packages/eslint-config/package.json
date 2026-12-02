@@ -6,8 +6,7 @@
   "exports": {
     "./base": "./base.js",
     "./next-js": "./next.js",
-    "./nest-js": "./nest.js",
-    "./react-internal": "./react-internal.js"
+    "./nest-js": "./nest.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
