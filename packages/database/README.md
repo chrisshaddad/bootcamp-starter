@@ -12,11 +12,11 @@ import type { User, Organization } from '@repo/db';
 ## Commands
 
 ```bash
-npx turbo run db:migrate    # Create + apply a new migration (prompts for name)
-npx turbo run db:deploy     # Apply pending migrations only
-npx turbo run db:reset      # Drop, recreate, re-migrate, re-seed (destructive)
-npx turbo run db:seed       # Run seeders
-npx turbo run db:generate   # Regenerate Prisma client
+npx turbo run db:migrate -- --name <change>  # Create + apply a new migration
+npx turbo run db:generate                    # Regenerate Prisma client (run after db:migrate)
+npx turbo run db:deploy                      # Apply pending migrations only
+npx turbo run db:seed                        # Run seeders (safe to re-run)
+npx turbo run db:reset                       # Drop, recreate, re-migrate (destructive, does not seed)
 ```
 
 ## Schema
@@ -31,6 +31,6 @@ npx turbo run db:generate   # Regenerate Prisma client
 See [`../../AGENTS.md`](../../AGENTS.md) for the full set. Highlights:
 
 - UUID primary keys, `createdAt`/`updatedAt` on every mutable model.
-- `@@index` on every foreign key.
+- `@@index` on every foreign key that isn't already `@unique`.
 - Sensitive tables live in the `private` schema.
 - Never hand-edit migration SQL.

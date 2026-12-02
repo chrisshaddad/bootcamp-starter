@@ -97,8 +97,11 @@ export async function seedOrganizations(prisma: PrismaClient) {
       continue;
     }
 
-    const createdOrg = await prisma.organization.create({
-      data: {
+    // Upsert on the creator (unique per organization) so the seed can be re-run
+    const createdOrg = await prisma.organization.upsert({
+      where: { createdById: orgAdmin.id },
+      update: {},
+      create: {
         name: org.name,
         description: org.description,
         website: org.website,
@@ -121,7 +124,7 @@ export async function seedOrganizations(prisma: PrismaClient) {
     });
 
     console.log(
-      `  Created organization: ${org.name} (${org.status}) - Admin: ${orgAdmin.email}`,
+      `  Seeded organization: ${org.name} (${org.status}) - Admin: ${orgAdmin.email}`,
     );
   }
 

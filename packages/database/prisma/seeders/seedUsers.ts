@@ -37,6 +37,15 @@ const ORG_ADMINS: Prisma.UserCreateManyInput[] = [
   },
 ];
 
+// Regular members, linked to the organization owned by `adminEmail`
+const MEMBERS = [
+  {
+    email: 'member@techcorp.example.com',
+    name: 'Maya Member',
+    adminEmail: 'admin@techcorp.example.com',
+  },
+];
+
 export async function seedSuperAdmins(prisma: PrismaClient) {
   console.log('Seeding super admins...');
 
@@ -46,6 +55,7 @@ export async function seedSuperAdmins(prisma: PrismaClient) {
       isConfirmed: true,
       role: 'SUPER_ADMIN',
     })),
+    skipDuplicates: true, // Safe to re-run
   });
 
   console.log(
@@ -62,9 +72,33 @@ export async function seedOrgAdmins(prisma: PrismaClient) {
       isConfirmed: true,
       role: 'ORG_ADMIN',
     })),
+    skipDuplicates: true, // Safe to re-run
   });
 
   console.log(
     `Org admins: ${ORG_ADMINS.map((u) => u.email).join(', ')} seeded.`,
   );
+}
+
+export async function seedMembers(prisma: PrismaClient) {
+  console.log('Seeding members...');
+
+  for (const { adminEmail, ...member } of MEMBERS) {
+    const organization = await prisma.organization.findFirstOrThrow({
+      where: { createdBy: { email: adminEmail } },
+    });
+
+    await prisma.user.upsert({
+      where: { email: member.email },
+      update: {},
+      create: {
+        ...member,
+        isConfirmed: true,
+        role: 'MEMBER',
+        organizationId: organization.id,
+      },
+    });
+  }
+
+  console.log(`Members: ${MEMBERS.map((u) => u.email).join(', ')} seeded.`);
 }

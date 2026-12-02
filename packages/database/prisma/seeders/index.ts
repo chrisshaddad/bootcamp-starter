@@ -1,5 +1,5 @@
 import { prisma } from '../../src/client';
-import { seedSuperAdmins, seedOrgAdmins } from './seedUsers';
+import { seedSuperAdmins, seedOrgAdmins, seedMembers } from './seedUsers';
 import { seedOrganizations } from './seedOrganizations';
 
 async function main() {
@@ -9,6 +9,9 @@ async function main() {
 
   // Seed organizations (links org admins to their orgs)
   await seedOrganizations(prisma);
+
+  // Members belong to an organization, so they come last
+  await seedMembers(prisma);
 }
 main()
   .then(async () => {

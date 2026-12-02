@@ -1,32 +1,43 @@
 name: bootcamp-starter
 
+# Ports are bound to 127.0.0.1 so these dev-only, weakly-authenticated services
+# are not reachable from other machines on the network.
 services:
   postgres:
     image: postgres:18
-    container_name: postgres
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: bootcamp_starter
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/18/data
+      # Postgres 18+ keeps its data in /var/lib/postgresql/<major>/docker, so the
+      # volume has to be mounted one level up from where older images expected it.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bootcamp_starter"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
   redis:
-    image: redis:latest
-    container_name: redis
+    image: redis:8
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
   mailpit:
-    image: axllent/mailpit
-    container_name: mailpit
+    image: axllent/mailpit:v1
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
     environment:
       MP_MAX_MESSAGES: 5000
       MP_SMTP_AUTH_ACCEPT_ANY: 1
