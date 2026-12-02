@@ -5,6 +5,13 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -19,8 +26,60 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint + type check
-        run: npx turbo run lint check-types
+      - name: Lint + type check + unit tests
+        run: npx turbo run lint check-types test
 
       - name: Format check
         run: npm run format:check
+
+      - name: Build
+        run: npx turbo run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bootcamp_starter
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-retries 30
+      redis:
+        image: redis:8
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Copy environment files
+        run: |
+          cp apps/api/.env.example apps/api/.env
+          cp packages/database/.env.example packages/database/.env
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply migrations + seed
+        run: |
+          npx turbo run db:deploy
+          npx turbo run db:seed
+
+      - name: API e2e tests
+        run: npx turbo run test:e2e
