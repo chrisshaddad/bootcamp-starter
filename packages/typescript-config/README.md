@@ -7,4 +7,3 @@ Shared TypeScript configurations for the monorepo.
 - `base.json` - Base config
 - `nestjs.json` - NestJS apps
 - `nextjs.json` - Next.js apps
-- `react-library.json` - React packages

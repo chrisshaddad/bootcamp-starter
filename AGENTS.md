@@ -17,16 +17,8 @@ A generic full-stack bootcamp starter on Turborepo. Multi-tenant auth (orgs + ro
 ## Dev workflow
 
 ```bash
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
-cp packages/database/.env.example packages/database/.env
-
-npm run services:init                          # docker compose up
-npm install
-npx turbo run db:migrate -- --name init        # first run only
-npx turbo run db:generate                      # in case migrate didn't auto-gen
-npx turbo run db:seed                          # optional
-npm run dev                                    # web :3000, api :3001, mailpit :8025
+npm run setup        # first run: .env files, install, docker services, migrate, seed (safe to re-run)
+npm run dev          # web :3000, api :3001, mailpit :8025
 ```
 
 ## Conventions (read before editing)
@@ -48,12 +40,14 @@ Three roles: `SUPER_ADMIN` (platform), `ORG_ADMIN` (one org), `MEMBER` (regular 
 ### NestJS (`apps/api`)
 
 - One folder per feature: `src/<feature>/<feature>.{controller,service,module}.ts`. Register the module in `app.module.ts`.
-- Validate every request body / query with `ZodValidationPipe` from `src/common/pipes/`. Schemas come from `@repo/contracts`.
-- Database access only through `DatabaseService` (extends `PrismaClient`). Never `new PrismaClient()` outside `packages/database`.
+- Validate every request body / query with `ZodValidationPipe` from `src/common/pipes/`. Schemas come from `@repo/contracts`. Pass it to the parameter (`@Body(new ZodValidationPipe(schema))`), not `@UsePipes`, which would also run it on `@CurrentUser()` and route params.
+- Database access only through `PrismaService` (extends `PrismaClient`, in `src/database/`). Never `new PrismaClient()` outside `packages/database`.
 - Routes are protected by default (global `AuthGuard`). Use `@Public()` to opt out, `@Roles(...)` to restrict by role, `@CurrentUser()` to get the calling user.
-- Cookie-based sessions (`bootcamp_starter_session`, `HttpOnly`, 30-day TTL). Magic-link auth only — no passwords.
+- Cookie-based sessions (`bootcamp_starter_session`, `HttpOnly`, 7-day TTL). Magic-link auth only — no passwords.
 - Async work goes through BullMQ. See `src/mail/` for the canonical pattern: constants → module → service → processor.
 - Errors: throw NestJS exceptions (`NotFoundException`, `UnauthorizedException`, `BadRequestException`). Don't return error envelopes.
+- Environment variables are validated at startup in `src/config/env.ts`. Add new ones there, in `env.d.ts`, in `.env.example`, and in `turbo.json`.
+- Tests: `*.spec.ts` next to the code (mock `PrismaService`), `test/*.e2e-spec.ts` for e2e. CI runs both.
 - Logging: every service uses NestJS's `Logger` (`private readonly logger = new Logger(MyService.name)`). **Never `console.log` in `apps/api/src/`.** `console.*` is fine in CLI scripts under `packages/database/prisma/seeders/` because they're one-shot scripts, not the running server.
 
 ### Next.js (`apps/web`)
@@ -63,7 +57,7 @@ Three roles: `SUPER_ADMIN` (platform), `ORG_ADMIN` (one org), `MEMBER` (regular 
 - Data fetching = SWR hooks under `hooks/`, one per resource. Type with `@repo/contracts` types. See `hooks/use-organizations.ts` for the pattern.
 - API calls go through `lib/api.ts`. Errors become `ApiError` instances — catch in submit handlers and toast.
 - Forms = `react-hook-form` + `zodResolver(<schema from contracts>)`. See `app/login/page.tsx`.
-- UI primitives live in `components/ui/` and come from shadcn. **Don't hand-edit them.** Use `npx shadcn@latest add <component>` or the shadcn MCP server (configured in `.vscode/mcp.json`).
+- UI primitives live in `components/ui/` and come from shadcn. **Don't hand-edit them.** Use `npx shadcn@latest add <component>` or the shadcn MCP server (configured in `.mcp.json`).
 - Tailwind v4. Use the design tokens (`primary-base`, `primary-100`, `gray-*`, `error`) defined in `globals.css`.
 - Error / loading UX: `app/loading.tsx`, `app/error.tsx`, `app/not-found.tsx` provide global defaults. Add route-scoped versions under any segment (e.g., `app/(authenticated)/projects/error.tsx`) when a specific area needs different treatment.
 - Don't leave `console.log` in committed code. Use `console.error` for unexpected failures you want surfaced (the `app/error.tsx` boundary already does this); for everything else, surface to the user via `toast`.
@@ -72,9 +66,9 @@ Three roles: `SUPER_ADMIN` (platform), `ORG_ADMIN` (one org), `MEMBER` (regular 
 
 - Two schemas: `public` for user-facing models, `private` for sensitive data (`Session`, `MagicLink`). Every model declares `@@schema(...)`.
 - UUID primary keys (`@id @default(uuid())`), `createdAt`/`updatedAt` on every mutable model.
-- Index every FK with `@@index([fkField])`.
+- Index every FK with `@@index([fkField])`, unless the field is already `@unique`.
 - Cascade for owned children, `SetNull` for soft refs.
-- Never hand-edit migration SQL. Edit the schema, then run `npx turbo run db:migrate -- --name <change>`.
+- Never hand-edit migration SQL. Edit the schema, then run `npm run db:migrate -- --name <change>` (also regenerates the client).
 - Migrations and `prisma generate` are interactive — when scripting, always pass `--name <name>` explicitly to avoid hangs.
 
 ### Contracts (`packages/contracts`)
@@ -93,19 +87,22 @@ Three roles: `SUPER_ADMIN` (platform), `ORG_ADMIN` (one org), `MEMBER` (regular 
 There are **no local git hooks**. CI runs on every PR (`.github/workflows/ci.yml`):
 
 ```bash
-npx turbo run lint
-npx turbo run check-types
+npm run lint
+npm run check-types
+npm test
 npm run format:check
+npm run build
+npm run test:e2e     # needs npm run services:init
 ```
 
-Run those three commands locally before pushing if you want a pre-flight check.
+Run those commands locally before pushing if you want a pre-flight check.
 
 ## Things NOT to do
 
 - Don't commit `.env` files.
 - Don't add Husky / lint-staged / pre-commit hooks. Quality gates live in CI.
 - Don't define DTOs in `apps/api` or `apps/web` — put them in `packages/contracts`.
-- Don't access Prisma directly from controllers — go through a service that uses `DatabaseService`.
+- Don't access Prisma directly from controllers — go through a service that uses `PrismaService`.
 - Don't filter tenant-scoped queries without `organizationId`.
 - Don't hand-edit files under `apps/web/components/ui/`.
 - Don't hand-edit migration SQL.

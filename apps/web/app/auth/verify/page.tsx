@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { Loader2, CheckCircle2, XCircle } from 'lucide-react';
@@ -15,6 +15,7 @@ function VerifyContent() {
   const { verifyMagicLink } = useAuth();
   const [status, setStatus] = useState<VerifyStatus>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const verifiedToken = useRef<string | null>(null);
 
   useEffect(() => {
     const token = searchParams.get('token');
@@ -24,6 +25,10 @@ function VerifyContent() {
       setErrorMessage('Invalid or missing token');
       return;
     }
+
+    // Links are single-use, and React Strict Mode runs effects twice in dev
+    if (verifiedToken.current === token) return;
+    verifiedToken.current = token;
 
     const verify = async () => {
       try {

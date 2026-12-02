@@ -53,7 +53,7 @@ model User {
 model UserProfile {
   id          String    @id @default(uuid())
   userId      String    @unique
-  dateOfBirth DateTime?
+  dateOfBirth DateTime? @db.Date
   bio         String?   @db.Text
   phoneNumber String?
 
@@ -96,7 +96,6 @@ model MagicLink {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([token])
   @@index([userId])
   @@schema("private")
 }
@@ -113,8 +112,8 @@ model Organization {
   updatedAt    DateTime           @updatedAt
   approvedAt   DateTime? // When super admin approved
 
-  createdBy  User   @relation("OrganizationCreator", fields: [createdById], references: [id])
-  approvedBy User?  @relation("OrganizationApprover", fields: [approvedById], references: [id])
+  createdBy  User   @relation("OrganizationCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy User?  @relation("OrganizationApprover", fields: [approvedById], references: [id], onDelete: SetNull)
   users      User[] @relation("OrganizationMembers")
 
   @@index([approvedById])

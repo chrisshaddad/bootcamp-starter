@@ -1,10 +1,6 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import type { User } from '@repo/db';
-import type { Request } from 'express';
-
-interface AuthenticatedRequest extends Request {
-  user?: User;
-}
+import type { AuthenticatedRequest } from '../guards/auth.guard';
 
 /**
  * Decorator to extract the current authenticated user from the request

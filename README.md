@@ -18,40 +18,45 @@ Pre-built: cookie-based magic-link auth, multi-tenant organization model (`SUPER
 
 ## Prerequisites
 
-- [Node.js 24.11.1](https://nodejs.org/) (matches `.nvmrc` — use `nvm`/`mise`/`fnm`)
-- [Docker](https://www.docker.com/)
+- [Node.js 24 LTS](https://nodejs.org/) or newer (check with `node -v`)
+- [Docker Desktop](https://www.docker.com/), installed **and running**
 
 ## Quick start
 
+From the project folder, in any terminal (PowerShell, Git Bash, macOS or Linux):
+
 ```bash
-# Copy environment files
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
-cp packages/database/.env.example packages/database/.env
-
-# Start postgres + redis + mailpit
-npm run services:init
-
-# Install
-npm install
-
-# Generate the Prisma client (creates the generated types under packages/database)
-# Only needed on first run, then it's reran on the project startup
-npx turbo run db:generate
-
-# Apply the initial migration to your database
-npx turbo run db:deploy
-
-# Optional: seed a super-admin + sample organizations
-npx turbo run db:seed
-
-# Run web + api together
+npm run setup   # first time only, takes a few minutes
 npm run dev
 ```
 
 - Web: <http://localhost:3000>
 - API: <http://localhost:3001>
-- Mailpit: <http://localhost:8025>
+- Mailpit (catches every email the app sends): <http://localhost:8025>
+
+`npm run setup` checks Node and Docker, creates the `.env` files, installs dependencies, starts Postgres + Redis + Mailpit, applies the migrations and seeds sample data. It is safe to re-run, and it never overwrites your `.env` files.
+
+### Signing in
+
+There are no passwords. Request a link at <http://localhost:3000/login>, then open it from Mailpit. The seed creates one account per role:
+
+| Role          | Email                          |
+| ------------- | ------------------------------ |
+| `SUPER_ADMIN` | `admin@bootcamp-starter.local` |
+| `ORG_ADMIN`   | `admin@techcorp.example.com`   |
+| `MEMBER`      | `member@techcorp.example.com`  |
+
+## Everyday commands
+
+| Command                         | What it does                                             |
+| ------------------------------- | -------------------------------------------------------- |
+| `npm run dev`                   | Run web + api with hot reload (`Ctrl+C` to stop)         |
+| `npm run services:init`         | Start Postgres + Redis + Mailpit (after a reboot)        |
+| `npm run services:stop`         | Stop them, keeping your data                             |
+| `npm run setup`                 | Re-run after pulling changes that touch deps or database |
+| `npm run format`                | Format code                                              |
+| `npm run lint:fix`              | Auto-fix API lint issues                                 |
+| `npm test` / `npm run test:e2e` | Unit tests / API e2e tests (e2e needs the services)      |
 
 ## Monorepo layout
 
@@ -68,33 +73,48 @@ npm run dev
 
 If you use Claude Code, Cursor, Codex, or another AI coding assistant: read [`AGENTS.md`](AGENTS.md) — it documents the conventions and rules every contributor (human or AI) should follow when working in this repo.
 
-The shadcn MCP server is pre-configured in `.vscode/mcp.json` if you want your AI assistant to add UI components directly.
+The shadcn MCP server is pre-configured in `.mcp.json` if you want your AI assistant to add UI components directly.
 
 ## Quality gates
 
-There are **no local git hooks**. Quality is checked in CI (`.github/workflows/ci.yml`) on every PR:
+There are **no local git hooks**. Quality is checked in CI (`.github/workflows/ci.yml`) on every PR. To run the same checks before pushing:
 
-- `npx turbo run lint`
-- `npx turbo run check-types`
-- `npm run format:check`
+```bash
+npm run lint
+npm run check-types
+npm test
+npm run format:check
+npm run build
+npm run test:e2e
+```
 
-If you want a pre-push check locally, run those three commands yourself or use `npm run format` to auto-fix.
+CI also runs the quick start above from a clean checkout.
 
 ## Database
 
+The schema lives at [packages/database/prisma/schema.prisma](packages/database/prisma/schema.prisma). After editing it, create a migration:
+
 ```bash
-npx turbo run db:migrate   # Create + apply a new migration
-npx turbo run db:deploy    # Apply pending migrations (no new ones)
-npx turbo run db:reset     # Drop, recreate, re-migrate, re-seed (destructive)
-npx turbo run db:seed      # Run seeders
-npx turbo run db:generate  # Regenerate Prisma client
+npm run db:migrate -- --name add_projects
 ```
 
-Schema lives at [packages/database/prisma/schema.prisma](packages/database/prisma/schema.prisma).
+| Command               | What it does                                                           |
+| --------------------- | ---------------------------------------------------------------------- |
+| `npm run db:migrate`  | Create + apply a migration from your schema changes, update the client |
+| `npm run db:deploy`   | Apply existing migrations, for example after pulling                   |
+| `npm run db:seed`     | Insert the sample data (safe to re-run)                                |
+| `npm run db:reset`    | Delete **all** local data, re-apply migrations and seed                |
+| `npm run db:generate` | Regenerate the Prisma client                                           |
 
 ## Troubleshooting
 
-- **Port already in use** — postgres uses :5433, redis :6380, mailpit :8025/:1025. Stop the conflicting process or change ports in `docker-compose.yml`.
+When something looks off, run `npm run setup` again first. It fixes most of these.
+
+- **Docker is not running** — start Docker Desktop and wait until it says it is ready.
+- **Port already in use** — postgres uses :5433, redis :6380, mailpit :8025/:1025, web :3000, api :3001. Stop the conflicting process.
+- **`Can't reach database server`** — the services are not running. `npm run services:init`.
 - **`@repo/contracts` types not found** — run `npx tsc -p packages/contracts` once.
-- **Prisma client out of date** — `npx turbo run db:generate`.
-- **Docker volume cruft** — `docker compose down -v && npm run services:init` (wipes local DB data).
+- **Prisma client out of date** — `npm run db:generate`.
+- **`Invalid environment variables` on API startup** — compare `apps/api/.env` with `apps/api/.env.example`.
+- **Start over** — `docker compose down -v` (wipes local DB data), then `npm run setup`.
+- **Database is empty after pulling** — older versions of `docker-compose.yml` did not store Postgres data in the named volume. Run `npm run setup`.

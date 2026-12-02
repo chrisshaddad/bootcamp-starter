@@ -25,7 +25,7 @@ npx shadcn@latest add button
 npx shadcn@latest add dialog
 ```
 
-The shadcn MCP server is also configured in [`.vscode/mcp.json`](../../.vscode/mcp.json) if you'd rather have your AI assistant install components directly.
+The shadcn MCP server is also configured in [`.mcp.json`](../../.mcp.json) if you'd rather have your AI assistant install components directly.
 
 ## Structure
 

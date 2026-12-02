@@ -5,6 +5,13 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -19,8 +26,38 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint + type check
-        run: npx turbo run lint check-types
+      - name: Lint + type check + unit tests
+        run: npx turbo run lint check-types test
 
       - name: Format check
         run: npm run format:check
+
+      - name: Build
+        run: npx turbo run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+
+  # Follows the README quick start, so a broken first-run experience fails CI
+  quick-start:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: npm run setup
+        run: npm run setup
+
+      - name: npm run dev
+        run: |
+          npm run dev -- --ui=stream > dev.log 2>&1 &
+          for url in http://localhost:3001 http://localhost:3000/login; do
+            curl --silent --fail --output /dev/null --retry 60 --retry-delay 2 --retry-all-errors "$url" || { cat dev.log; exit 1; }
+            echo "$url is up"
+          done
+
+      - name: API e2e tests
+        run: npm run test:e2e

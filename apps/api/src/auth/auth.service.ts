@@ -5,6 +5,8 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../database/prisma.service';
 import { SessionService } from './session.service';
 import { MAIL_QUEUE, MAIL_JOBS } from '../mail/mail.constants';
+import { toUserResponse } from './to-user-response';
+import type { UserResponse } from '@repo/contracts';
 
 const MAGIC_LINK_EXPIRY_MINUTES = 15;
 
@@ -80,7 +82,7 @@ export class AuthService {
    */
   async verifyMagicLink(token: string): Promise<{
     sessionId: string;
-    user: { id: string; email: string; name: string; role: string };
+    user: UserResponse;
   }> {
     // Find the magic link
     const magicLink = await this.prisma.magicLink.findUnique({
@@ -102,19 +104,24 @@ export class AuthService {
       throw new NotFoundException('This magic link has expired');
     }
 
-    // Mark as used
-    await this.prisma.magicLink.update({
-      where: { id: magicLink.id },
+    // Claim the link. The usedAt condition makes this atomic, so two concurrent
+    // requests with the same token cannot both create a session.
+    const claimed = await this.prisma.magicLink.updateMany({
+      where: { id: magicLink.id, usedAt: null },
       data: { usedAt: new Date() },
     });
 
-    // Confirm user email if not already confirmed
-    if (!magicLink.user.isConfirmed) {
-      await this.prisma.user.update({
-        where: { id: magicLink.user.id },
-        data: { isConfirmed: true },
-      });
+    if (claimed.count === 0) {
+      throw new NotFoundException('This magic link has already been used');
     }
+
+    // Confirm user email if not already confirmed
+    const user = magicLink.user.isConfirmed
+      ? magicLink.user
+      : await this.prisma.user.update({
+          where: { id: magicLink.user.id },
+          data: { isConfirmed: true },
+        });
 
     // Create session
     const sessionId = await this.sessionService.createSession(magicLink.userId);
@@ -123,12 +130,7 @@ export class AuthService {
 
     return {
       sessionId,
-      user: {
-        id: magicLink.user.id,
-        email: magicLink.user.email,
-        name: magicLink.user.name,
-        role: magicLink.user.role,
-      },
+      user: toUserResponse(user),
     };
   }
 
@@ -137,24 +139,5 @@ export class AuthService {
    */
   async logout(sessionId: string): Promise<void> {
     await this.sessionService.deleteSession(sessionId);
-  }
-
-  /**
-   * Get the current user from session
-   */
-  async getCurrentUser(sessionId: string) {
-    const user = await this.sessionService.validateSession(sessionId);
-    if (!user) {
-      return null;
-    }
-
-    return {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      role: user.role,
-      organizationId: user.organizationId,
-      isConfirmed: user.isConfirmed,
-    };
   }
 }

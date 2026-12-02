@@ -139,16 +139,6 @@ export default function LoginPage() {
               <br />
               No password required.
             </p>
-
-            {/* Register Link */}
-            <p className="text-center text-sm font-medium leading-[1.6]">
-              <span className="text-gray-500">
-                Don&apos;t have a organization?{' '}
-              </span>
-              <a href="/register" className="text-primary-base hover:underline">
-                Create an Org
-              </a>
-            </p>
           </div>
         </div>
 
@@ -159,18 +149,6 @@ export default function LoginPage() {
               © {new Date().getFullYear()} Bootcamp Starter. All rights
               reserved.
             </span>
-            <a
-              href="/terms"
-              className="text-gray-900 hover:text-primary-base hover:underline"
-            >
-              Terms & Conditions
-            </a>
-            <a
-              href="/privacy"
-              className="text-gray-900 hover:text-primary-base hover:underline"
-            >
-              Privacy Policy
-            </a>
           </div>
         </footer>
       </div>

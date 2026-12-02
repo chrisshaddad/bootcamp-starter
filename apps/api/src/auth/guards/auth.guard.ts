@@ -5,12 +5,14 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import type { User } from '@repo/db';
 import { SessionService } from '../session.service';
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+} from '../session.constants';
 import { IS_PUBLIC_KEY } from '../decorators';
-
-const SESSION_COOKIE_NAME = 'bootcamp_starter_session';
 
 export interface AuthenticatedRequest extends Request {
   user?: User;
@@ -45,6 +47,12 @@ export class AuthGuard implements CanActivate {
     const user = await this.sessionService.validateSession(sessionId);
 
     if (!user) {
+      // Drop the stale cookie. The web proxy treats any cookie as "signed in",
+      // so leaving it would loop the browser between /login and /dashboard.
+      context
+        .switchToHttp()
+        .getResponse<Response>()
+        .clearCookie(SESSION_COOKIE_NAME, sessionCookieOptions());
       throw new UnauthorizedException('Invalid or expired session');
     }
 
@@ -58,8 +66,7 @@ export class AuthGuard implements CanActivate {
   private extractSessionId(request: Request): string | undefined {
     // Try to get from cookie first
     const cookieSession = request.cookies?.[SESSION_COOKIE_NAME] as
-      | string
-      | undefined;
+      string | undefined;
     if (cookieSession) {
       return cookieSession;
     }
@@ -67,5 +74,3 @@ export class AuthGuard implements CanActivate {
     return undefined;
   }
 }
-
-export { SESSION_COOKIE_NAME };

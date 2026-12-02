@@ -1,11 +1,14 @@
 import { Controller, Get, Param, Patch, Query } from '@nestjs/common';
 import { OrganizationsService } from './organizations.service';
 import { Roles, CurrentUser } from '../auth/decorators';
-import type { User, OrganizationStatus } from '@repo/db';
-import type {
-  OrganizationListResponse,
-  OrganizationDetailResponse,
-  OrganizationActionResponse,
+import { ZodValidationPipe } from '../common/pipes';
+import type { User } from '@repo/db';
+import {
+  organizationListRequestSchema,
+  type OrganizationListRequest,
+  type OrganizationListResponse,
+  type OrganizationDetailResponse,
+  type OrganizationActionResponse,
 } from '@repo/contracts';
 
 @Controller('organizations')
@@ -15,15 +18,10 @@ export class OrganizationsController {
   @Get()
   @Roles('SUPER_ADMIN')
   async findAll(
-    @Query('status') status?: OrganizationStatus,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
+    @Query(new ZodValidationPipe(organizationListRequestSchema))
+    query: OrganizationListRequest,
   ): Promise<OrganizationListResponse> {
-    return this.organizationsService.findAll({
-      status,
-      page: page ? parseInt(page, 10) : 1,
-      limit: limit ? parseInt(limit, 10) : 20,
-    });
+    return this.organizationsService.findAll(query);
   }
 
   @Get(':id')

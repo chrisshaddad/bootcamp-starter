@@ -5,8 +5,11 @@ import { useCallback, useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { apiPost, ApiError } from '@/lib/api';
 import type {
+  LogoutResponse,
   MagicLinkRequest,
+  MagicLinkResponse,
   MagicLinkVerifyRequest,
+  MagicLinkVerifyResponse,
   UserResponse,
 } from '@repo/contracts';
 
@@ -47,8 +50,7 @@ export function useUser(options: UseUserOptions = {}): UseUserReturn {
       error?.status === 401 &&
       !isAuthRoute(pathname)
     ) {
-      const loginUrl = `/login?redirect=${encodeURIComponent(pathname)}`;
-      router.replace(loginUrl);
+      router.replace('/login');
     }
   }, [error, redirectOnUnauthenticated, router, pathname]);
 
@@ -65,12 +67,12 @@ export function useAuth() {
   const { mutate } = useUser();
 
   const requestMagicLink = useCallback(async (data: MagicLinkRequest) => {
-    return apiPost<{ success: boolean }>('/auth/magic-link', data);
+    return apiPost<MagicLinkResponse>('/auth/magic-link', data);
   }, []);
 
   const verifyMagicLink = useCallback(
     async (data: MagicLinkVerifyRequest) => {
-      const result = await apiPost<{ user: UserResponse }>(
+      const result = await apiPost<MagicLinkVerifyResponse>(
         '/auth/magic-link/verify',
         data,
       );
@@ -81,7 +83,7 @@ export function useAuth() {
   );
 
   const logout = useCallback(async () => {
-    await apiPost<{ success: boolean }>('/auth/logout');
+    await apiPost<LogoutResponse>('/auth/logout');
     mutate();
   }, [mutate]);
 
