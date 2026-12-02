@@ -25,12 +25,7 @@ import { useState } from 'react';
 import type { OrganizationStatus } from '@repo/contracts';
 
 type StatusFilter =
-  | 'all'
-  | 'PENDING'
-  | 'ACTIVE'
-  | 'REJECTED'
-  | 'SUSPENDED'
-  | 'INACTIVE';
+  'all' | 'PENDING' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED' | 'INACTIVE';
 
 const STATUS_LABELS: Record<string, string> = {
   PENDING: 'Pending',
