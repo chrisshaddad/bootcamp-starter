@@ -1,18 +1,27 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { OrganizationsController } from './organizations.controller';
+import { BadRequestException } from '@nestjs/common';
+import { organizationListRequestSchema } from '@repo/contracts';
+import { ZodValidationPipe } from '../common/pipes';
 
-describe('OrganizationsController', () => {
-  let controller: OrganizationsController;
+describe('GET /organizations query validation', () => {
+  const pipe = new ZodValidationPipe(organizationListRequestSchema);
+  const parse = (query: unknown) => pipe.transform(query, { type: 'query' });
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [OrganizationsController],
-    }).compile();
-
-    controller = module.get<OrganizationsController>(OrganizationsController);
+  it('applies defaults and coerces numbers', () => {
+    expect(parse({})).toEqual({ page: 1, limit: 20 });
+    expect(parse({ page: '2', limit: '50', status: 'ACTIVE' })).toEqual({
+      page: 2,
+      limit: 50,
+      status: 'ACTIVE',
+    });
   });
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+  it.each([
+    { status: 'FOO' },
+    { page: 'abc' },
+    { page: '0' },
+    { limit: '-5' },
+    { limit: '101' },
+  ])('rejects %j', (query) => {
+    expect(() => parse(query)).toThrow(BadRequestException);
   });
 });

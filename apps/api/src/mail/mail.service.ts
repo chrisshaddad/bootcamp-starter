@@ -32,15 +32,20 @@ export class MailService {
     html?: string;
   }): Promise<boolean> {
     try {
-      if (this.mailpit && !this.isProduction) {
-        await this.mailpit.sendMessage({
-          To: [{ Email: params.to }],
-          From: { Email: params.from || 'no-reply@bootcamp-starter.local' },
-          Subject: params.subject,
-          Text: params.text || '',
-          HTML: params.html || '',
-        });
+      if (!this.mailpit) {
+        this.logger.error(
+          `No email transport configured, cannot send to ${params.to}`,
+        );
+        return false;
       }
+
+      await this.mailpit.sendMessage({
+        To: [{ Email: params.to }],
+        From: { Email: params.from || 'no-reply@bootcamp-starter.local' },
+        Subject: params.subject,
+        Text: params.text || '',
+        HTML: params.html || '',
+      });
 
       this.logger.log(`Email sent to ${params.to}: ${params.subject}`);
       return true;

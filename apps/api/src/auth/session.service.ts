@@ -1,11 +1,11 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import Redis from 'ioredis';
 import { PrismaService } from '../database/prisma.service';
-import { User } from '@repo/db';
+import { SESSION_TTL_SECONDS } from './session.constants';
+import type { User } from '@repo/db';
 
 const SESSION_PREFIX = 'session:';
-const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
 export interface SessionData {
   userId: string;
@@ -13,13 +13,17 @@ export interface SessionData {
 }
 
 @Injectable()
-export class SessionService {
+export class SessionService implements OnModuleDestroy {
   private readonly logger = new Logger(SessionService.name);
 
   constructor(
     private readonly prisma: PrismaService,
     @Inject('REDIS_CLIENT') private readonly redis: Redis,
   ) {}
+
+  async onModuleDestroy() {
+    await this.redis.quit();
+  }
 
   /**
    * Creates a new session in both DB and Redis
@@ -113,13 +117,13 @@ export class SessionService {
    */
   async deleteSession(sessionId: string): Promise<void> {
     await Promise.all([
-      this.prisma.session.delete({ where: { id: sessionId } }).catch(() => {
-        // Session may not exist in DB
-      }),
+      // deleteMany is a no-op when the session is already gone
+      this.prisma.session.deleteMany({ where: { id: sessionId } }),
       this.redis.del(`${SESSION_PREFIX}${sessionId}`),
     ]);
 
-    this.logger.log(`Session ${sessionId} deleted`);
+    // Never log the session ID: it is the credential
+    this.logger.log('Session deleted');
   }
 
   /**

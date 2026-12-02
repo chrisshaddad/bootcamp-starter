@@ -1,18 +1,11 @@
 import { NestFactory } from '@nestjs/core';
-import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { setupApp } from './app.setup';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  // Enable cookie parsing for session management
-  app.use(cookieParser());
-
-  // Enable CORS for frontend
-  app.enableCors({
-    origin: process.env.APP_URL,
-    credentials: true,
-  });
+  setupApp(app);
 
   await app.listen(3001);
 }
