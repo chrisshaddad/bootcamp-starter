@@ -3,7 +3,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { LucideIcon } from 'lucide-react';
-import { LayoutDashboard, Settings, LogOut, Building2 } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Settings,
+  LogOut,
+  Building2,
+  HardDrive,
+} from 'lucide-react';
 import { useAuth, useUser } from '@/hooks/use-auth';
 import { cn } from '@/lib/utils';
 import {
@@ -45,12 +51,26 @@ const superAdminNavItems: NavItem[] = [
   },
 ];
 
+// Local-only pages, left out of production builds. Files belong to an
+// organization, so this is for ORG_ADMIN and MEMBER only.
+const orgDevNavItems: NavItem[] =
+  process.env.NODE_ENV === 'development'
+    ? [
+        {
+          title: 'File storage (dev)',
+          url: '/dev/storage',
+          icon: HardDrive,
+        },
+      ]
+    : [];
+
 const orgSecondaryNavItems: NavItem[] = [
   {
     title: 'Settings',
     url: '/settings',
     icon: Settings,
   },
+  ...orgDevNavItems,
 ];
 
 const superAdminSecondaryNavItems: NavItem[] = [

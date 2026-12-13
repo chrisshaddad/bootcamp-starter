@@ -11,10 +11,11 @@ A generic full-stack starter for bootcamp projects. Multi-tenant auth scaffoldin
 | Database    | PostgreSQL 18 via Prisma                                           |
 | Queue       | Redis + BullMQ                                                     |
 | Email (dev) | Mailpit                                                            |
+| Files (dev) | RustFS, S3-compatible object storage                               |
 | Build       | Turborepo                                                          |
 | AI guidance | Single [`AGENTS.md`](AGENTS.md) for Claude / Cursor / Codex / etc. |
 
-Pre-built: cookie-based magic-link auth, multi-tenant organization model (`SUPER_ADMIN` / `ORG_ADMIN` / `MEMBER` roles), BullMQ-backed email sending.
+Pre-built: cookie-based magic-link auth, multi-tenant organization model (`SUPER_ADMIN` / `ORG_ADMIN` / `MEMBER` roles), BullMQ-backed email sending, S3 file storage.
 
 ## Prerequisites
 
@@ -33,8 +34,9 @@ npm run dev
 - Web: <http://localhost:3000>
 - API: <http://localhost:3001>
 - Mailpit (catches every email the app sends): <http://localhost:8025>
+- RustFS console (browse stored files, sign in with `rustfsadmin` / `rustfsadmin`): <http://localhost:9001>
 
-`npm run setup` checks Node and Docker, creates the `.env` files, installs dependencies, starts Postgres + Redis + Mailpit, applies the migrations and seeds sample data. It is safe to re-run, and it never overwrites your `.env` files.
+`npm run setup` checks Node and Docker, creates the `.env` files, installs dependencies, starts Postgres + Redis + Mailpit + RustFS, applies the migrations and seeds sample data. It is safe to re-run. It never overwrites your `.env` files, but adds any variables that `.env.example` gained since you created them.
 
 ### Signing in
 
@@ -51,7 +53,7 @@ There are no passwords. Request a link at <http://localhost:3000/login>, then op
 | Command                         | What it does                                             |
 | ------------------------------- | -------------------------------------------------------- |
 | `npm run dev`                   | Run web + api with hot reload (`Ctrl+C` to stop)         |
-| `npm run services:init`         | Start Postgres + Redis + Mailpit (after a reboot)        |
+| `npm run services:init`         | Start Postgres + Redis + Mailpit + RustFS (after reboot) |
 | `npm run services:stop`         | Stop them, keeping your data                             |
 | `npm run setup`                 | Re-run after pulling changes that touch deps or database |
 | `npm run format`                | Format code                                              |
@@ -106,12 +108,20 @@ npm run db:migrate -- --name add_projects
 | `npm run db:reset`    | Delete **all** local data, re-apply migrations and seed                |
 | `npm run db:generate` | Regenerate the Prisma client                                           |
 
+## File storage
+
+Files go to an S3-compatible bucket: [RustFS](https://github.com/rustfs/rustfs) locally, any S3 provider in production. The API talks to it through `StorageService` ([apps/api/src/storage](apps/api/src/storage)), configured by the `S3_*` variables in `apps/api/.env`. In development the API creates the bucket on startup.
+
+Keep each object's key in the database (see the `StoredFile` model), never a URL. To let someone download a file, check they may see it, then hand out a short-lived presigned URL that downloads straight from storage.
+
+Signed in as an organization admin or member, open **File storage (dev)** in the sidebar (<http://localhost:3000/dev/storage>) to upload a file and download it again. The page and its `/files` API routes exist in development only: production builds answer 404.
+
 ## Troubleshooting
 
 When something looks off, run `npm run setup` again first. It fixes most of these.
 
 - **Docker is not running** — start Docker Desktop and wait until it says it is ready.
-- **Port already in use** — postgres uses :5433, redis :6380, mailpit :8025/:1025, web :3000, api :3001. Stop the conflicting process.
+- **Port already in use** — postgres uses :5433, redis :6380, mailpit :8025/:1025, rustfs :9000/:9001, web :3000, api :3001. Stop the conflicting process.
 - **`Can't reach database server`** — the services are not running. `npm run services:init`.
 - **`@repo/contracts` types not found** — run `npx tsc -p packages/contracts` once.
 - **Prisma client out of date** — `npm run db:generate`.

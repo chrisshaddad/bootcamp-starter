@@ -68,4 +68,26 @@ export async function apiPatch<T>(
   return res.json();
 }
 
+// POST multipart/form-data, e.g. a file upload. No Content-Type header: the
+// browser sets it, including the boundary that separates the parts.
+export async function apiPostForm<T>(
+  endpoint: string,
+  data: FormData,
+): Promise<T> {
+  const res = await fetch(`${API_URL}${endpoint}`, {
+    method: 'POST',
+    credentials: 'include',
+    body: data,
+  });
+
+  if (!res.ok) {
+    const error = await res
+      .json()
+      .catch(() => ({ message: 'An error occurred' }));
+    throw new ApiError(res.status, error.message || 'An error occurred');
+  }
+
+  return res.json();
+}
+
 export { API_URL };
