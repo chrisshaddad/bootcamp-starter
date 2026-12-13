@@ -18,6 +18,10 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 // Long enough to start a download, short enough that a leaked link soon expires
 const DOWNLOAD_URL_TTL_SECONDS = 5 * 60;
 
+// The SDK has no response deadline by default: without one, an endpoint that
+// accepts connections but never answers would stop the API from starting
+const BUCKET_SETUP_TIMEOUT_MS = 5_000;
+
 /**
  * Reads and writes objects in an S3-compatible bucket (RustFS locally, see
  * docker-compose.yml). Store the object key in the database, never a URL, and
@@ -89,11 +93,14 @@ export class StorageService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async ensureBucket(): Promise<void> {
+    const abortSignal = AbortSignal.timeout(BUCKET_SETUP_TIMEOUT_MS);
     try {
-      if (await this.bucketExists()) {
+      if (await this.bucketExists(abortSignal)) {
         return;
       }
-      await this.client.send(new CreateBucketCommand({ Bucket: this.bucket }));
+      await this.client.send(new CreateBucketCommand({ Bucket: this.bucket }), {
+        abortSignal,
+      });
       this.logger.log(`Created bucket "${this.bucket}"`);
     } catch (error) {
       // Only uploads and downloads need storage, so let the API start anyway
@@ -103,9 +110,11 @@ export class StorageService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async bucketExists(): Promise<boolean> {
+  private async bucketExists(abortSignal: AbortSignal): Promise<boolean> {
     try {
-      await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
+      await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }), {
+        abortSignal,
+      });
       return true;
     } catch (error) {
       if (error instanceof NotFound) {

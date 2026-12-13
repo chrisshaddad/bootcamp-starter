@@ -147,6 +147,8 @@ export function StorageDemo() {
                 ref={inputRef}
                 id="file"
                 type="file"
+                // Picking another file mid-upload would be cleared on success
+                disabled={isUploading}
                 onChange={(event) =>
                   setSelected(event.target.files?.[0] ?? null)
                 }

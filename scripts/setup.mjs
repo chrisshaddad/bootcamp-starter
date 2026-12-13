@@ -52,12 +52,14 @@ try {
   );
 }
 
-// The names of the variables a .env file sets
+// The names of the variables a .env file sets. Matches the assignments dotenv
+// reads, `export KEY=value` and `KEY: value` included: a key missed here would
+// be appended again, and dotenv lets the last assignment win.
 function envKeys(text) {
   return new Set(
     text
       .split(/\r?\n/)
-      .map((line) => line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=/)?.[1])
+      .map((line) => line.match(/^\s*(?:export\s+)?([\w.-]+)\s*[=:]/)?.[1])
       .filter(Boolean),
   );
 }
