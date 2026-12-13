@@ -1,7 +1,12 @@
 // One-command project setup: `npm run setup`. Safe to re-run at any time.
 // Uses only Node built-ins because it runs before dependencies are installed.
 import { execSync } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  readFileSync,
+} from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -47,24 +52,57 @@ try {
   );
 }
 
+// The names of the variables a .env file sets. Matches the assignments dotenv
+// reads, `export KEY=value` and `KEY: value` included: a key missed here would
+// be appended again, and dotenv lets the last assignment win.
+function envKeys(text) {
+  return new Set(
+    text
+      .split(/\r?\n/)
+      .map((line) => line.match(/^\s*(?:export\s+)?([\w.-]+)\s*[=:]/)?.[1])
+      .filter(Boolean),
+  );
+}
+
 step('Creating .env files');
 for (const dir of ['apps/api', 'apps/web', 'packages/database']) {
+  const example = resolve(root, dir, '.env.example');
   const target = resolve(root, dir, '.env');
-  if (existsSync(target)) {
+  if (!existsSync(target)) {
+    copyFileSync(example, target);
+    console.log(`${dir}/.env created`);
+    continue;
+  }
+
+  // Add variables that .env.example gained since this .env was created,
+  // without touching the values already there
+  const present = envKeys(readFileSync(target, 'utf8'));
+  const missing = readFileSync(example, 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => {
+      const [key] = envKeys(line);
+      return key && !present.has(key);
+    });
+  if (missing.length === 0) {
     console.log(`${dir}/.env already exists, keeping it`);
   } else {
-    copyFileSync(resolve(root, dir, '.env.example'), target);
-    console.log(`${dir}/.env created`);
+    appendFileSync(
+      target,
+      `\n# Added by npm run setup\n${missing.join('\n')}\n`,
+    );
+    console.log(
+      `${dir}/.env already exists, added ${missing.map((line) => line.split('=')[0]).join(', ')}`,
+    );
   }
 }
 
 step('Installing dependencies (the first time takes a few minutes)');
 run('npm install --no-audit --no-fund');
 
-step('Starting Postgres, Redis and Mailpit');
+step('Starting Postgres, Redis, Mailpit and RustFS');
 run(
   'npm run services:init',
-  'If a port is already allocated, stop whatever is using it (5433, 6380, 8025 or 1025) and run this again.',
+  'If a port is already allocated, stop whatever is using it (5433, 6380, 8025, 1025, 9000 or 9001) and run this again.',
 );
 
 step('Preparing the database');
@@ -78,4 +116,5 @@ console.log(`
 
 Then open http://localhost:3000 and sign in as admin@bootcamp-starter.local.
 The sign-in link arrives in Mailpit: http://localhost:8025
+Uploaded files are stored in RustFS: http://localhost:9001 (rustfsadmin / rustfsadmin)
 `);

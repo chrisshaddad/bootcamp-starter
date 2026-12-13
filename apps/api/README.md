@@ -7,7 +7,7 @@ NestJS backend on port 3001.
 ```bash
 npm run dev          # Start in watch mode
 npm run test         # Unit tests
-npm run test:e2e     # E2E tests (needs postgres + redis: npm run services:init)
+npm run test:e2e     # E2E tests (needs postgres + redis + rustfs: npm run services:init)
 npm run lint:fix     # Auto-fix lint + formatting
 ```
 
@@ -27,8 +27,10 @@ src/
   organizations/  # Multi-tenant org admin endpoints
   database/       # PrismaService — the single Prisma client wrapper
   mail/           # BullMQ queue + processor for outbound email
+  storage/        # StorageService: S3-compatible object storage (RustFS locally)
+  files/          # Upload / list / download example backing the dev-only /dev/storage page
   config/         # Environment variable validation
-  common/         # ZodValidationPipe and cross-cutting utilities
+  common/         # ZodValidationPipe, DevelopmentOnlyGuard and cross-cutting utilities
 ```
 
 ## Conventions

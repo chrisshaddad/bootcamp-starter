@@ -25,7 +25,7 @@ npm run db:generate                    # Regenerate Prisma client
 
 [`prisma/schema.prisma`](./prisma/schema.prisma) defines two Postgres schemas:
 
-- **`public`** — user-facing models (`User`, `UserProfile`, `Organization`)
+- **`public`** — user-facing models (`User`, `UserProfile`, `Organization`, `StoredFile`)
 - **`private`** — sensitive models (`Session`, `MagicLink`)
 
 ## Conventions

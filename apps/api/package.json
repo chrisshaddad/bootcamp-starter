@@ -21,6 +21,8 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/s3-request-presigner": "^3.1189.0",
     "@nestjs/bullmq": "^11.0.5",
     "@nestjs/common": "^11.2.12",
     "@nestjs/config": "^4.0.4",
@@ -45,6 +47,7 @@
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/jest": "^30.0.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^24.19.4",
     "@types/supertest": "^6.0.3",
     "eslint": "^9.39.5",

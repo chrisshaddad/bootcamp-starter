@@ -12,7 +12,7 @@ A generic full-stack bootcamp starter on Turborepo. Multi-tenant auth (orgs + ro
 - **`apps/web`** — Next.js 16 (App Router) + React 19 + Tailwind v4 + shadcn/ui on port 3000
 - **`packages/database`** — Prisma 7 + PostgreSQL 18, exported as `@repo/db`
 - **`packages/contracts`** — Zod schemas shared by api + web, exported as `@repo/contracts`
-- **Docker services** — Postgres :5433, Redis :6380, Mailpit :8025
+- **Docker services** — Postgres :5433, Redis :6380, Mailpit :8025, RustFS (S3-compatible storage) :9000, console :9001
 
 ## Dev workflow
 
@@ -44,6 +44,8 @@ Three roles: `SUPER_ADMIN` (platform), `ORG_ADMIN` (one org), `MEMBER` (regular 
 - Database access only through `PrismaService` (extends `PrismaClient`, in `src/database/`). Never `new PrismaClient()` outside `packages/database`.
 - Routes are protected by default (global `AuthGuard`). Use `@Public()` to opt out, `@Roles(...)` to restrict by role, `@CurrentUser()` to get the calling user.
 - Cookie-based sessions (`bootcamp_starter_session`, `HttpOnly`, 7-day TTL). Magic-link auth only — no passwords.
+- File storage goes through `StorageService` (`src/storage/`, import `StorageModule`), never a new `S3Client`. Store the object key in a tenant-scoped row (`StoredFile`), build keys from IDs rather than user-supplied filenames, and serve downloads as short-lived presigned URLs after checking the caller's `organizationId`. `src/files/` is the worked example.
+- Demo and debugging endpoints use `@UseGuards(DevelopmentOnlyGuard)` from `src/common/`, which answers 404 in production.
 - Async work goes through BullMQ. See `src/mail/` for the canonical pattern: constants → module → service → processor.
 - Errors: throw NestJS exceptions (`NotFoundException`, `UnauthorizedException`, `BadRequestException`). Don't return error envelopes.
 - Environment variables are validated at startup in `src/config/env.ts`. Add new ones there, in `env.d.ts`, in `.env.example`, and in `turbo.json`.

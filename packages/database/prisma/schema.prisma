@@ -45,6 +45,7 @@ model User {
   organization          Organization?  @relation("OrganizationMembers", fields: [organizationId], references: [id], onDelete: SetNull)
   createdOrganization   Organization?  @relation("OrganizationCreator")
   approvedOrganizations Organization[] @relation("OrganizationApprover")
+  uploadedFiles         StoredFile[]
 
   @@index([organizationId])
   @@schema("public")
@@ -112,11 +113,33 @@ model Organization {
   updatedAt    DateTime           @updatedAt
   approvedAt   DateTime? // When super admin approved
 
-  createdBy  User   @relation("OrganizationCreator", fields: [createdById], references: [id], onDelete: Restrict)
-  approvedBy User?  @relation("OrganizationApprover", fields: [approvedById], references: [id], onDelete: SetNull)
-  users      User[] @relation("OrganizationMembers")
+  createdBy  User         @relation("OrganizationCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  approvedBy User?        @relation("OrganizationApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  users      User[]       @relation("OrganizationMembers")
+  files      StoredFile[]
 
   @@index([approvedById])
   @@index([status])
+  @@schema("public")
+}
+
+// Metadata for an object in S3 storage (RustFS locally). The bytes live in the
+// bucket under `key`; the row is what makes the file tenant-scoped and listable.
+model StoredFile {
+  id             String   @id @default(uuid())
+  organizationId String
+  uploadedById   String?
+  key            String   @unique // Object key in the bucket, never shown to users
+  filename       String // Original name, used when downloading
+  contentType    String
+  size           Int // Bytes
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  uploadedBy   User?        @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([uploadedById])
   @@schema("public")
 }
